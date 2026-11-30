@@ -38,6 +38,16 @@ jobs:
         id: version
         run: echo "version=${GITHUB_REF#refs/tags/v}" >> $GITHUB_OUTPUT
 
+      - name: Check version is SemVer
+        if: steps.check-branch.outputs.tag_on_main == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if ! perl -e 'exit($ARGV[0] =~ /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$/ ? 0 : 1)' "$VERSION"; then
+            echo "::error::Tag version '$VERSION' is not SemVer 2.0.0 (https://semver.org)"
+            exit 1
+          fi
+
       - name: Publish to Maven Central
         if: steps.check-branch.outputs.tag_on_main == 'true'
         env:
